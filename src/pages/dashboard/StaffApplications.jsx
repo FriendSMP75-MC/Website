@@ -20,11 +20,29 @@ function formatLabel(value) {
         .replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
-function formatAnswer(value) {
+function formatAnswer(value, options = []) {
     if (value === null || value === undefined || value === '') return 'No answer provided'
-    if (Array.isArray(value)) return value.join(', ')
-    if (typeof value === 'object') return Object.values(value).join(', ')
-    return String(value)
+
+    const optionLabels = new Map(
+        (Array.isArray(options) ? options : [])
+            .filter((option) => option?.id && (option.text || option.label))
+            .map((option) => [String(option.id), String(option.text || option.label)]),
+    )
+
+    const formatValue = (answer) => {
+        if (answer === null || answer === undefined || answer === '') return ''
+        if (typeof answer === 'object') {
+            if (answer.text || answer.label) return String(answer.text || answer.label)
+            const id = answer.id ?? answer.value
+            if (id !== undefined) return optionLabels.get(String(id)) || String(id)
+            return Object.values(answer).map(formatValue).filter(Boolean).join(', ')
+        }
+
+        const answerText = String(answer)
+        return optionLabels.get(answerText) || answerText
+    }
+
+    return (Array.isArray(value) ? value : [value]).map(formatValue).filter(Boolean).join(', ')
 }
 
 function parseAnswers(application) {
@@ -32,12 +50,24 @@ function parseAnswers(application) {
     if (typeof application.answers === 'string') {
         try {
             const parsed = JSON.parse(application.answers)
-            return Array.isArray(parsed) ? parsed : []
+            if (Array.isArray(parsed)) return parsed
+            if (parsed && typeof parsed === 'object') {
+                return Object.entries(parsed).map(([key, value]) => (
+                    value && typeof value === 'object' && !Array.isArray(value)
+                        ? { ...value, key: value.key || key, label: value.label || value.question || key }
+                        : { key, label: key, value }
+                ))
+            }
+            return []
         } catch {
             return []
         }
     }
-    return Object.entries(application.answers || {}).map(([key, value]) => ({ key, label: key, value }))
+    return Object.entries(application.answers || {}).map(([key, value]) => (
+        value && typeof value === 'object' && !Array.isArray(value)
+            ? { ...value, key: value.key || key, label: value.label || value.question || key }
+            : { key, label: key, value }
+    ))
 }
 
 function getHiddenAnswer(application, label) {
@@ -82,7 +112,7 @@ function getAnswerRows(application) {
         .filter((answer) => String(answer.type || '').toUpperCase() !== 'HIDDEN_FIELDS')
         .map((answer) => ({
             label: formatLabel(answer.label || answer.question || answer.key),
-            value: formatAnswer(answer.value ?? answer.answer ?? answer.text),
+            value: formatAnswer(answer.value ?? answer.answer ?? answer.text, answer.options),
         }))
 }
 
