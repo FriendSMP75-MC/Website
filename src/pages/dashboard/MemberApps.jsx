@@ -1,14 +1,12 @@
 import {
     BookOpenText,
     BriefcaseBusiness,
-    ShieldCheck,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 const memberApps = [
     { title: 'Memories upload request', description: 'Request staff to review and add your community memory to the public gallery.', action: 'Request', path: '/dashboard/memories-upload', icon: BookOpenText, className: 'member-app-teal' },
     { title: 'Staff applications', description: 'View and submit applications for staff opportunities and review updates.', action: 'Open', path: '/dashboard/my-application', icon: BriefcaseBusiness, className: 'member-app-purple' },
-    { title: 'Punishment List', description: "Check your punishment history or others player's punishment history", action: 'Check it', path: '/dashboard/punishments', icon: ShieldCheck, className: 'member-app-red' },
 ]
 
 export function MemberApps() {
@@ -18,7 +16,7 @@ export function MemberApps() {
         <section className="staff-apps" aria-labelledby="member-apps-title">
             <div className="staff-apps-heading">
                 <h2 id="member-apps-title">Member Dashboard</h2>
-                <p>Submit your memories for staff review and keep community highlights growing.</p>
+                <p>Submit memories for staff review or apply for staff opportunities.</p>
             </div>
             <div className="staff-app-grid member-app-grid">
                 {memberApps.map(({ title, description, action, path, icon: Icon, className }) => (
